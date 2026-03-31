@@ -13,6 +13,10 @@ let cachedSecrets: AppSecrets | null = null;
 let cacheExpiresAt = 0;
 let inFlightSecretsPromise: Promise<AppSecrets> | null = null;
 
+function isLocalEnvironment(): boolean {
+  return process.env.NODE_ENV !== "production";
+}
+
 function getSecretTtlMs(): number {
   const rawTtl = process.env.SECRETS_CACHE_TTL_MS;
   const parsedTtl = Number(rawTtl);
@@ -62,8 +66,37 @@ function parseSecretString(secretString: string): AppSecrets {
   };
 }
 
+function getRequiredLocalSecret(key: keyof AppSecrets): string {
+  const value = process.env[key]?.trim();
+
+  if (!value) {
+    throw new Error(`Missing required local secret value: ${key}`);
+  }
+
+  return value;
+}
+
+function getLocalSecrets(): AppSecrets {
+  return {
+    MONGO_URI: getRequiredLocalSecret("MONGO_URI"),
+    DB_USER: getRequiredLocalSecret("DB_USER"),
+    DB_PASSWORD: getRequiredLocalSecret("DB_PASSWORD"),
+  };
+}
+
 async function fetchSecrets(): Promise<AppSecrets> {
+  if (isLocalEnvironment()) {
+    return getLocalSecrets();
+  }
+
   const config = getServerConfig();
+
+  if (!config.AWS_REGION || !config.AWS_SECRETS_MANAGER_SECRET_ID) {
+    throw new Error(
+      "Production secrets require AWS_REGION and AWS_SECRETS_MANAGER_SECRET_ID.",
+    );
+  }
+
   const client = new SecretsManagerClient({ region: config.AWS_REGION });
 
   const response = await client.send(

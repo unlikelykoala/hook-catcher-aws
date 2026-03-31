@@ -28,7 +28,7 @@ npm run dev
 
 The server listens on `http://localhost:3000` by default. You can override the port with `PORT`.
 
-The entrypoint loads `dotenv`, so local development can use a `.env` file in the `server/` directory. There is currently no `.env.example` file in this package.
+The entrypoint loads `dotenv`, so local development can use a `.env` file in the `server/` directory. A starter template is available at `.env.example`.
 
 ## Data Storage
 
@@ -41,26 +41,23 @@ The database connection code lives under `src/db_connections/`.
 
 ### Local and Non-Production Behavior
 
-When `NODE_ENV` is anything other than `production`, the backend reads its non-secret configuration directly from environment variables.
+When `NODE_ENV` is anything other than `production`, the backend reads both configuration and secrets directly from environment variables.
 
-Required non-secret variables:
+Required variables:
 
+- `MONGO_URI`
 - `DB_HOST`
 - `DB_PORT`
 - `DB_NAME`
+- `DB_USER`
+- `DB_PASSWORD`
 - `DB_SSL`
 - `MONGO_DB_NAME`
 - `MONGO_RETRY_WRITES`
-- `AWS_REGION`
-- `AWS_SECRETS_MANAGER_SECRET_ID`
 
 `DB_PORT` must be a positive integer. `DB_SSL` and `MONGO_RETRY_WRITES` must be the string `true` or `false`.
 
-Important current constraint: local development still resolves secrets through `getSecrets()` and the AWS Secrets Manager client. The codebase does not implement a separate local secret source such as plain environment variables for `MONGO_URI`, `DB_USER`, or `DB_PASSWORD`. In practice, local development therefore still needs:
-
-- AWS credentials available to the AWS SDK
-- a reachable secret in Secrets Manager
-- `AWS_REGION` and `AWS_SECRETS_MANAGER_SECRET_ID` pointing at that secret
+For local `npm run dev`, AWS credentials are no longer required unless you explicitly choose to run with `NODE_ENV=production`.
 
 ### Production Behavior
 
@@ -96,6 +93,20 @@ The backend expects the referenced Secrets Manager secret to contain a JSON obje
 - `DB_PASSWORD`
 
 `SECRETS_CACHE_TTL_MS` can be set to override the default 5-minute secret cache TTL.
+
+## Example Local `.env`
+
+```bash
+MONGO_URI=mongodb://localhost:27017
+MONGO_DB_NAME=hookcatcher
+MONGO_RETRY_WRITES=false
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=hookcatcher
+DB_SSL=false
+DB_USER=postgres
+DB_PASSWORD=your-local-password
+```
 
 ## Local Database Setup
 

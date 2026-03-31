@@ -10,8 +10,8 @@ export type ServerConfig = {
   DB_SSL: boolean;
   MONGO_DB_NAME: string;
   MONGO_RETRY_WRITES: boolean;
-  AWS_REGION: string;
-  AWS_SECRETS_MANAGER_SECRET_ID: string;
+  AWS_REGION?: string;
+  AWS_SECRETS_MANAGER_SECRET_ID?: string;
 };
 
 const PARAMETER_NAMES = {
@@ -78,16 +78,16 @@ function parseConfig(source: Record<string, string | undefined>): ServerConfig {
       getRequiredString(source, "MONGO_RETRY_WRITES"),
       "MONGO_RETRY_WRITES",
     ),
-    AWS_REGION: getRequiredString(source, "AWS_REGION"),
-    AWS_SECRETS_MANAGER_SECRET_ID: getRequiredString(
-      source,
-      "AWS_SECRETS_MANAGER_SECRET_ID",
-    ),
   };
 }
 
 function getLocalConfig(): ServerConfig {
-  return parseConfig(process.env);
+  return {
+    ...parseConfig(process.env),
+    AWS_REGION: process.env.AWS_REGION?.trim() || undefined,
+    AWS_SECRETS_MANAGER_SECRET_ID:
+      process.env.AWS_SECRETS_MANAGER_SECRET_ID?.trim() || undefined,
+  };
 }
 
 async function getRemoteParameters(): Promise<Record<string, string>> {
