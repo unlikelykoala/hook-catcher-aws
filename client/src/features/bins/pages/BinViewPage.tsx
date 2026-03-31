@@ -49,6 +49,7 @@ export function BinViewPage() {
   const [bin, setBin] = useState<BinWithRequests | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDeletingRequests, setIsDeletingRequests] = useState(false);
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -75,6 +76,40 @@ export function BinViewPage() {
     await binsApi.deleteBin(binId);
     navigate("/");
     toast.success(`Bin ${binId} has been deleted`);
+  }
+
+  async function handleDeleteAllRequests(binId: string | undefined) {
+    if (!binId || isDeletingRequests) return;
+
+    const shouldDelete = window.confirm(
+      "Delete all captured requests for this bin?"
+    );
+
+    if (!shouldDelete) return;
+
+    setIsDeletingRequests(true);
+
+    try {
+      await binsApi.deleteAllRequests(binId);
+      setBin((currentBin) => {
+        if (!currentBin) return currentBin;
+
+        return {
+          ...currentBin,
+          requests: [],
+        };
+      });
+      toast.success(`All requests for bin ${binId} have been deleted`);
+    } catch (nextError) {
+      const message =
+        nextError instanceof Error
+          ? nextError.message
+          : `Failed to delete requests for bin ${binId}`;
+
+      toast.error(message);
+    } finally {
+      setIsDeletingRequests(false);
+    }
   }
 
   async function handleRefreshBin() {
@@ -140,6 +175,8 @@ export function BinViewPage() {
     <div>
       <NavBar>
         <BinActions
+          deleteAllRequestsPending={isDeletingRequests}
+          onDeleteAllRequests={() => handleDeleteAllRequests(id)}
           onDeleteBin={() => handleDeleteBin(id)}
           onRefreshBin={handleRefreshBin}
         />
@@ -311,11 +348,18 @@ function notYetImplemented(event: MouseEvent) {
 }
 
 type BinActionsProps = {
+  deleteAllRequestsPending: boolean
+  onDeleteAllRequests: () => void
   onDeleteBin: () => void
   onRefreshBin: () => void
 }
 
-function BinActions({ onDeleteBin, onRefreshBin }: BinActionsProps) {
+function BinActions({
+  deleteAllRequestsPending,
+  onDeleteAllRequests,
+  onDeleteBin,
+  onRefreshBin,
+}: BinActionsProps) {
   return (
     <ButtonGroup>
       <ButtonGroup className="flex">
@@ -353,9 +397,14 @@ function BinActions({ onDeleteBin, onRefreshBin }: BinActionsProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={notYetImplemented}>
+              <DropdownMenuItem
+                disabled={deleteAllRequestsPending}
+                onClick={onDeleteAllRequests}
+              >
                 <Shredder />
-                Delete all requests
+                {deleteAllRequestsPending
+                  ? "Deleting all requests..."
+                  : "Delete all requests"}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onDeleteBin}>
                 <Trash2 />

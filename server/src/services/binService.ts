@@ -10,6 +10,7 @@ import {
   deleteAllRequestDocumentsWithBinId,
   findRequestDocumentsByBinId,
 } from "../db_connections/requestDocument";
+import { deleteAllRequestRecordsByBinId } from "../db_connections/webhookRepo";
 import { Bin, BinResponse, BinWithRequestDocuments } from "../types";
 
 const BIN_ID_LENGTH = 10;
@@ -62,15 +63,25 @@ export async function deleteBin(id: string): Promise<void> {
     throw new Error("Bin not found.");
   }
 
-  await deleteAllRequestDocumentsWithBinId(id);
+  await deleteAllRequestsForBin(id);
   await repoDeleteBin(id);
+}
+
+export async function deleteAllRequestsForBin(id: string): Promise<void> {
+  const bin: Bin | null = await findBinById(id);
+
+  if (!bin) {
+    throw new Error("Bin not found.");
+  }
+
+  await deleteAllRequestDocumentsWithBinId(id);
+  await deleteAllRequestRecordsByBinId(id);
 }
 
 export async function cleanupExpiredBins(): Promise<number> {
   const expiredBins = await findExpiredBins();
 
   for (const bin of expiredBins) {
-    await deleteAllRequestDocumentsWithBinId(bin.id);
     await deleteBin(bin.id);
   }
 

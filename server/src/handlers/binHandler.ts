@@ -4,6 +4,7 @@ import {
   getAllBins,
   getBinWithRequestDocuments,
   deleteBin,
+  deleteAllRequestsForBin,
 } from "../services/binService";
 
 const router = Router();
@@ -74,5 +75,23 @@ router.delete("/:binId", async (req: Request, res: Response) => {
 
     console.log("Failed to delete bin.", error);
     res.status(500).json({ error: "Failed to delete bin." });
+  }
+});
+
+router.delete("/:binId/requests", async (req: Request, res: Response) => {
+  try {
+    const id = req.params.binId as string;
+    await deleteAllRequestsForBin(id);
+    res.status(204).send();
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "Bin not found.") {
+        res.status(404).json({ error: "Bin not found." });
+        return;
+      }
+    }
+
+    console.log("Failed to delete requests for bin.", error);
+    res.status(500).json({ error: "Failed to delete requests for bin." });
   }
 });

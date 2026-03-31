@@ -22,3 +22,12 @@ export async function createRequestRecord(
 
   return result.rows[0] as RequestRecord;
 }
+
+export async function deleteAllRequestRecordsByBinId(
+  binId: string,
+): Promise<void> {
+  const client = await dbConnection.connect();
+
+  const deleteQuery = "DELETE FROM requests WHERE bin_id = $1";
+  await client.query(deleteQuery, [binId]);
+}

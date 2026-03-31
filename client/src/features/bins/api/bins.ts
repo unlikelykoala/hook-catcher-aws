@@ -55,3 +55,19 @@ export async function deleteBin(id: string) {
     throw new Error(`Deletion of bin ${id} was unsuccessful.`);
   }
 }
+
+export async function deleteAllRequests(id: string) {
+  const response = await fetch(`${env.API_URL}/api/bins/${id}/requests`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    const message =
+      error && typeof error.error === "string"
+        ? error.error
+        : `Deletion of requests for bin ${id} was unsuccessful.`;
+
+    throw new Error(message);
+  }
+}
